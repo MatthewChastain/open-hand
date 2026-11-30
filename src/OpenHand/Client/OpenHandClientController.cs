@@ -13,9 +13,11 @@ internal sealed class OpenHandClientController : IDisposable
     private const string IndicatorHotKeyCode = "openhand.indicator";
     private const string OffhandHotKeyCode = "openhand.offhand";
 
-    // Verified against Vintage Story 1.22.7 (InventoryPlayerHotbar):
-    // slot 10 is the skill slot, slot 11 is the offhand, and the vanilla wheel
-    // ring only spans hotbar slots 0-9 plus the skill slot while it is occupied.
+    // Verified against Vintage Story 1.23.0-pre.2 (InventoryPlayerHotbar):
+    // hotbar inventory index 10 is the skill slot and 11 the offhand (their
+    // ActiveHotbarSlotNumber values are -1 and -2 since 1.23 — see
+    // OpenHandWheelRing.SkillSlotNumber), and the vanilla wheel ring only spans
+    // hotbar slots 0-9 plus the skill slot while it is occupied.
     private const int SkillSlotIndex = 10;
 
     // HudHotbar.moveToHotbarSlot reads raw key index 3 to enter backpack mode.
@@ -472,7 +474,14 @@ internal sealed class OpenHandClientController : IDisposable
 
     private void OnMouseWheelMove(MouseWheelEventArgs args)
     {
-        if (args.IsHandled || args.delta == 0)
+        // Act on exactly the delta vanilla's hotbar cycles by (decompiled
+        // 1.23.0-pre.2 HudHotbar.OnMouseWheel): a horizontal scroll wins over
+        // the vertical one, and both use the accumulated integer deltas. The
+        // pre-1.23 `delta` field is obsolete — it is the raw per-event value,
+        // which truncates to 0 on low wheel sensitivities while vanilla's
+        // accumulated delta still moves the selection.
+        int wheelDelta = args.DeltaX != 0f ? args.DeltaXInt : args.DeltaYInt;
+        if (args.IsHandled || wheelDelta == 0)
         {
             return;
         }
@@ -508,7 +517,7 @@ internal sealed class OpenHandClientController : IDisposable
             player.InventoryManager.ActiveHotbarSlotNumber,
             skillOccupied,
             capi.Input.KeyboardKeyStateRaw[BackpackModeRawKey],
-            args.delta,
+            wheelDelta,
             allowEntry: isIndicatorVisible());
 
         switch (decision.Action)

@@ -8,7 +8,7 @@ The client adds a wheel entry and hotkey, an optional HUD indicator that blends 
 
 ## Supported versions
 
-Built and tested against Vintage Story **1.22.7**, and the packaged mod declares the 1.22 line as a dependency (minimum 1.22.0). The Harmony patches target internal APIs verified against the decompiled 1.22.7 assemblies; the game API is stable across 1.22.x revisions, so any 1.22 release should work. Newer game versions may not work until the mod is re-verified — each release's notes state the supported game version.
+Built and tested against Vintage Story **1.23.0-pre.2**, and the packaged mod declares the 1.23 line as a dependency (minimum 1.23.0-pre.2, which also admits 1.23.0 stable). The Harmony patches target internal APIs verified against the decompiled 1.23.0-pre.2 assemblies. 1.23 is still in pre-release, so later 1.23 builds may need re-verification — each release's notes state the supported game version. For Vintage Story 1.22.x, use the Open Hand 1.1.x releases: 1.23 changed the hotbar slot numbering the mod depends on, so one build cannot serve both lines.
 
 ## Controls
 
@@ -66,12 +66,13 @@ All client settings live in `openhand.json` under the game's `ModConfig` folder 
 
 - `main` is the stable release branch and the default on GitHub. Changes land here only via pull request from `develop`, gated on the CI `state-tests` check.
 - `develop` is the main working branch; direct pushes are allowed.
+- `1.23` carries the Vintage Story 1.23.x port (Open Hand 1.2.x) while 1.23 is in pre-release; it merges into `develop` once 1.23.0 is stable.
 - To release: bump `version` in `src/OpenHand/modinfo.json` (and the csproj), merge `develop` into `main`, tag `v<version>`, then build locally with `scripts/package.py` and attach the zip to the GitHub release. The Release workflow verifies the tag matches the modinfo version.
 - Branch protection is enforced: pull requests into `main` with a green `state-tests` check, no force pushes or deletions on either branch. Re-apply or adjust with `bash scripts/setup-branch-protection.sh`.
 
 ## Build
 
-Building requires a local Vintage Story 1.22.x installation — the project compiles against the game's own DLLs. Point the build at your install with `VINTAGE_STORY` (or an ignored `Local.props` that sets `VintageStoryPath`).
+Building requires a local Vintage Story 1.23.x installation — the project compiles against the game's own DLLs. Point the build at your install with `VINTAGE_STORY` (or an ignored `Local.props` that sets `VintageStoryPath`).
 
 ```bash
 dotnet build OpenHand.sln -c Release

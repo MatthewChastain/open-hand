@@ -2,14 +2,17 @@ namespace OpenHand.Common;
 
 /// <summary>
 /// Pure decision logic for the Open Hand wheel ring. The vanilla ring (verified
-/// against Vintage Story 1.22.7 HudHotbar.moveToHotbarSlot) spans hotbar slots
-/// 0-9 plus the skill slot at index 10 while it is occupied; the offhand at
-/// index 11 is never part of the wheel. When wheel entry is enabled, Open Hand
-/// sits immediately before slot 0.
+/// against Vintage Story 1.23.0-pre.2 HudHotbar.moveToHotbarSlot) spans hotbar
+/// slots 0-9 plus the skill slot while it is occupied, which sits between slot
+/// 9 and slot 0. Since 1.23 the skill slot is active slot number -1 (hotbar
+/// inventory index 10 — PlayerInventoryManager.GetHotbarSlotIndex maps -1 to
+/// 10 and -2 to the offhand at 11); the offhand is never part of the wheel.
+/// When wheel entry is enabled, Open Hand sits immediately before slot 0.
 /// </summary>
 public static class OpenHandWheelRing
 {
-    public const int SkillSlotIndex = 10;
+    /// <summary>The skill slot's <c>ActiveHotbarSlotNumber</c> (1.23+; it was 10 in 1.22).</summary>
+    public const int SkillSlotNumber = -1;
 
     public enum WheelAction
     {
@@ -27,9 +30,9 @@ public static class OpenHandWheelRing
 
     /// <param name="isSelected">Whether Open Hand is currently selected.</param>
     /// <param name="activeSlot">The current physical active hotbar slot number.</param>
-    /// <param name="skillOccupied">Whether the skill slot (hotbar index 10) holds an item.</param>
+    /// <param name="skillOccupied">Whether the skill slot (hotbar inventory index 10) holds an item.</param>
     /// <param name="backpackMode">Whether the vanilla backpack-mode key is held.</param>
-    /// <param name="wheelDelta">Raw wheel delta; negative scrolls forward down the ring.</param>
+    /// <param name="wheelDelta">The wheel delta vanilla's hotbar acts on; negative scrolls forward down the ring.</param>
     /// <param name="allowEntry">Whether scrolling may enter Open Hand; does not prevent wheel exit.</param>
     public static WheelDecision Resolve(
         bool isSelected,
@@ -49,7 +52,7 @@ public static class OpenHandWheelRing
             int destination = wheelDelta < 0
                 ? 0
                 : skillOccupied
-                    ? SkillSlotIndex
+                    ? SkillSlotNumber
                     : OpenHandSelectionState.PhysicalHotbarSlots - 1;
             return new(WheelAction.ExitToSlot, destination);
         }
@@ -62,7 +65,7 @@ public static class OpenHandWheelRing
         bool entersFromLastSlot = activeSlot == OpenHandSelectionState.PhysicalHotbarSlots - 1 &&
                                   wheelDelta < 0 &&
                                   !skillOccupied;
-        bool entersFromSkill = skillOccupied && activeSlot == SkillSlotIndex && wheelDelta < 0;
+        bool entersFromSkill = skillOccupied && activeSlot == SkillSlotNumber && wheelDelta < 0;
         bool entersFromFirstSlot = activeSlot == 0 && wheelDelta > 0;
         if (entersFromLastSlot || entersFromSkill || entersFromFirstSlot)
         {

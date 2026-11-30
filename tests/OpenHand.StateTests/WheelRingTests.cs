@@ -11,11 +11,17 @@ internal static class WheelRingTests
         Wheel(OpenHandWheelRing.WheelAction.Enter, 0,
             isSelected: false, activeSlot: 0, skillOccupied: false, backpackMode: false, wheelDelta: 1,
             name: "enter backward from slot 1-key");
-        Wheel(OpenHandWheelRing.WheelAction.Enter, 10,
-            isSelected: false, activeSlot: 10, skillOccupied: true, backpackMode: false, wheelDelta: -1,
+        Wheel(OpenHandWheelRing.WheelAction.Enter, -1,
+            isSelected: false, activeSlot: -1, skillOccupied: true, backpackMode: false, wheelDelta: -1,
             name: "enter forward from occupied skill slot");
 
         // Wheel ring: vanilla behavior must be preserved.
+        Wheel(OpenHandWheelRing.WheelAction.None, 10,
+            isSelected: false, activeSlot: 10, skillOccupied: true, backpackMode: false, wheelDelta: -1,
+            name: "1.22's skill number 10 is a backpack slot since 1.23, not an entry point");
+        Wheel(OpenHandWheelRing.WheelAction.None, -1,
+            isSelected: false, activeSlot: -1, skillOccupied: true, backpackMode: false, wheelDelta: 1,
+            name: "skill slot scrolling back reaches slot 0-key through vanilla");
         Wheel(OpenHandWheelRing.WheelAction.None, 9,
             isSelected: false, activeSlot: 9, skillOccupied: true, backpackMode: false, wheelDelta: -1,
             name: "no entry from slot 0-key while skill occupied");
@@ -36,7 +42,7 @@ internal static class WheelRingTests
         Wheel(OpenHandWheelRing.WheelAction.ExitToSlot, 9,
             isSelected: true, activeSlot: 5, skillOccupied: false, backpackMode: false, wheelDelta: 1,
             name: "exit backward to slot 0-key");
-        Wheel(OpenHandWheelRing.WheelAction.ExitToSlot, 10,
+        Wheel(OpenHandWheelRing.WheelAction.ExitToSlot, -1,
             isSelected: true, activeSlot: 5, skillOccupied: true, backpackMode: false, wheelDelta: 1,
             name: "exit backward to occupied skill slot");
         Wheel(OpenHandWheelRing.WheelAction.None, 5,
@@ -48,7 +54,7 @@ internal static class WheelRingTests
         foreach (bool skillOccupied in new[] { false, true })
         foreach (bool backpackMode in new[] { false, true })
         foreach (int delta in new[] { -3, -1, 0, 1, 3 })
-        for (int slot = 0; slot < 14; slot++)
+        for (int slot = -1; slot < 14; slot++)
         {
             Wheel(OpenHandWheelRing.WheelAction.None, slot,
                 false, slot, skillOccupied, backpackMode, delta,
