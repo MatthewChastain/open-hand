@@ -14,6 +14,7 @@ Thanks for your interest in contributing! This document covers how the repositor
 |---|---|---|
 | `main` | Stable release branch; the default branch on GitHub. | Changes land only via pull request. The `state-tests` CI check must pass. Force pushes and deletion are blocked. |
 | `develop` | Main working branch. | Direct pushes are restricted to the maintainer; outside contributions come in via pull request. The `state-tests` check gates merges. |
+| `1.23` | Vintage Story 1.23.x line (Open Hand 1.2.x) while 1.23 is in pre-release. | 1.23-specific changes go here via pull request; it merges into `develop` once 1.23.0 is stable. |
 
 Tags (`v*`) mark releases.
 
@@ -25,7 +26,7 @@ Tags (`v*`) mark releases.
    dotnet build OpenHand.sln -c Release
    dotnet run --project tests/OpenHand.StateTests/OpenHand.StateTests.csproj -c Release
    ```
-3. **Open your pull request against `develop`** (not `main`), using the PR template. Cover what changed, why, and how you tested it.
+3. **Open your pull request against `develop`** (not `main`; changes that only apply to Vintage Story 1.23 target `1.23`), using the PR template. Cover what changed, why, and how you tested it.
 4. **CI must be green.** The `state-tests` check (test suite + modinfo validation) is a required status check; a PR cannot merge while it is failing.
 5. A maintainer reviews and merges. `develop` is periodically merged into `main` for releases.
 
@@ -33,7 +34,7 @@ Changes that alter player-facing behavior should be validated in-game (single-pl
 
 ### Version compatibility
 
-Open Hand targets the Vintage Story 1.22 API and supports the whole 1.22.x line (minimum 1.22.0); the Harmony patches are verified against decompiled 1.22.7 assemblies. Changes that alter patch targets or game-version assumptions should include the decompile evidence that supports them.
+Open Hand targets the Vintage Story 1.23 API (minimum 1.23.0-pre.2); the Harmony patches are verified against decompiled 1.23.0-pre.2 assemblies. The 1.1.x releases serve 1.22.x. Changes that alter patch targets or game-version assumptions should include the decompile evidence that supports them.
 
 ## Reporting a bug with multiplayer
 

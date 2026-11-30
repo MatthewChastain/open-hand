@@ -45,7 +45,7 @@ internal static class TestFakes
             var inventories = new Vintagestory.API.Datastructures.OrderedDictionary<string, InventoryBase>();
             inventories[$"hotbar-{uid}"] = hotbar;
             AccessTools.Field(typeof(ClientPlayer), "inventoryMgr")!.SetValue(
-                player, new ClientPlayerInventoryManager(inventories, player, null));
+                player, new ClientPlayerInventoryManager(inventories, player, null!));
         }
         return player;
     }
@@ -74,7 +74,7 @@ internal static class TestFakes
         AccessTools.Field(typeof(ServerPlayer), "worlddata")!.SetValue(player, data);
         AccessTools.Field(typeof(ServerPlayer), "inventoryMgr")!.SetValue(
             player, new ServerPlayerInventoryManager(
-                new Vintagestory.API.Datastructures.OrderedDictionary<string, InventoryBase>(), player, null));
+                new Vintagestory.API.Datastructures.OrderedDictionary<string, InventoryBase>(), player, null!));
         return player;
     }
 

@@ -110,7 +110,26 @@ public sealed class OpenHandModSystem : ModSystem
                     nameof(CarryOnRenderOrderPatch) => CarryOnRenderOrderPatch.TargetMethod(),
                     _ => null
                 };
-                if (target is not null && Harmony.GetPatchInfo(target)?.Owners.Contains(HarmonyId) == true)
+                if (target is null)
+                {
+                    // Harmony throws for a null TargetMethod(); report the
+                    // graceful skip in one line instead of an Error with a
+                    // stack trace. The CarryOn targets are null whenever
+                    // CarryOn is not installed — the normal case on game
+                    // lines CarryOn has not shipped for yet.
+                    FailedPatches.Add(patchType.Name);
+                    bool optional = patchType == typeof(CarryOnHudPatch) || patchType == typeof(CarryOnRenderOrderPatch);
+                    if (optional)
+                        api.Logger.Notification(
+                            "Open Hand skipped the optional {0} patch: CarryOn's target is not present (CarryOn not installed, or its internals were renamed).",
+                            patchType.Name);
+                    else
+                        api.Logger.Warning(
+                            "Open Hand skipped the {0} patch: its Vintage Story target was not found in this game version.",
+                            patchType.Name);
+                    continue;
+                }
+                if (Harmony.GetPatchInfo(target)?.Owners.Contains(HarmonyId) == true)
                 {
                     AppliedPatches.Add(patchType.Name);
                     continue;

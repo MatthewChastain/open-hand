@@ -4,7 +4,8 @@ Guidance for AI coding agents working in this repository.
 
 ## What this is
 
-Open Hand is a code mod for Vintage Story 1.22.x that adds a virtual, always-empty
+Open Hand is a code mod for Vintage Story 1.23.x (the 1.1.x releases serve
+1.22.x) that adds a virtual, always-empty
 main-hand selection to the hotbar, plus an optional hotkey-toggled empty-offhand
 mode. They are **not** inventory slots: they never store, move, or mutate item
 stacks — the physical hotbar is untouched, and while the offhand toggle is
@@ -38,8 +39,10 @@ Verifying game internals: decompile with `~/.dotnet/tools/ilspycmd -t <full type
 name>` against the install in `Local.props`. `VintagestoryLib.dll` holds the
 client internals (`ClientMain`, `GuiManager`, `HudHotbar`, `HotkeyManager` —
 note the `.NoObf` namespace); `VintagestoryAPI.dll` holds the public API
-surface. Client internals and API behavior are stable across 1.22.x, but
-re-verify anything version-sensitive after a game update.
+surface. Client internals and API behavior are expected to be stable within a
+minor line, but 1.23 is still in pre-release — re-verify anything
+version-sensitive after every game update (decompile both versions with
+`ilspycmd -p` and `diff -r` the projects; that is how the 1.23 port was done).
 
 ## Layout
 
@@ -105,8 +108,11 @@ These are load-bearing design decisions. Do not weaken them without discussion.
   `PlayerInventoryManager.OffhandHotbarSlot` getter (base class — neither
   `ClientPlayerInventoryManager` nor `ServerPlayerInventoryManager` overrides
   it, so one patch covers both sides) and the `EntityPlayer.LeftHandItemSlot`
-  override (it re-fetches `GetHotbarInventory()[11]` per call, so the override
-  — never the base `EntityAgent` property — is the target). Verified against
+  override (the override — never the base `EntityAgent` property — is the
+  target; 1.22 re-fetched `GetHotbarInventory()[11]` per call, 1.23 routes
+  through `InventoryManager.OffhandHotbarSlot`, so on 1.23 the two postfixes
+  stack idempotently on the same dummy — keep both, mods call either path).
+  Verified against
   decompiled 1.22.7; re-verify on game updates. Substituting only one of the
   two paths leaks the "empty" lie into whichever system takes the other, and
   the substituted slot must satisfy the same slot-contract invariant as the
@@ -167,8 +173,23 @@ These are load-bearing design decisions. Do not weaken them without discussion.
   2.0.0-pre.8 (`HudCarriedRenderer.RenderOrder => 1.0`, registration in
   `HudCarried` at stage Ortho) and the 1.22.7 client event manager; re-verify
   on updates.
-- **Patch targets are verified against decompiled 1.22.7 assemblies.** Changes to
-  patch targets or game-version assumptions must include decompile evidence in the PR.
+- **Patch targets are verified against decompiled 1.22.7 assemblies and
+  re-verified against 1.23.0-pre.2.** Every 1.22.7 decompile claim in this file
+  was re-checked by diffing the decompiled 1.22.7 and 1.23.0-pre.2
+  assemblies; unless a bullet says otherwise, the cited code is unchanged in
+  1.23.0-pre.2. Changes to patch targets or game-version assumptions must
+  include decompile evidence in the PR.
+- **1.23 hotbar slot numbering.** Since 1.23, `ActiveHotbarSlotNumber` -1 is
+  the skill slot and -2 the offhand (`PlayerInventoryManager.GetHotbarSlotIndex`
+  and the `InventoryPlayerHotbar` indexer map them to inventory indices 10 and
+  11), and backpack hotbar slots are always 10-13 (1.22 used 10 for the skill
+  slot and shifted the backpack slots by one while it was occupied). Inventory
+  indices are unchanged — read the skill slot as hotbar inventory `[10]`,
+  compare active slot numbers against `OpenHandWheelRing.SkillSlotNumber`.
+  The wheel ring still places the skill slot between slot 9 and slot 0.
+  Wheel input uses vanilla's own delta (`DeltaX != 0 ? DeltaXInt :
+  DeltaYInt`, accumulated per scroll burst); the pre-1.23 `delta` field is
+  obsolete and truncates to 0 on low wheel sensitivities.
 - **Same-value slot assignment is a no-op in vanilla.** Setting
   `ActiveHotbarSlotNumber` to its current value fires no events. Any feature that
   changes selection and needs UI updates (e.g. highlight restore on wheel exit) must
@@ -222,9 +243,16 @@ answers those with the authoritative state, healing any other missed
 broadcast. See `OpenHandClientController.ApplyJoinReplay`.
 - **Centering is reversible and on by default.** It adds owned layout offsets, not
   render-only shifts. Gear hover and item-name bounds counter-offset the root.
-  A guarded transpiler on the existing `HudHotbar.OnRenderGUI` target prepares
-  after vanilla rebuilds and adjusts only the skill renderer's X argument.
-  If either hook is unavailable, centering stays off. Preserve foreign bounds
+  A guarded transpiler on the existing `HudHotbar.OnRenderGUI` target inserts
+  one prepare hook that runs after vanilla rebuilds. Since 1.23 vanilla
+  renders the mission-skill icon and its highlight at `skillSlotBounds`, a
+  sibling of the offhand cell parented into the hotbar root, and
+  `ElementBounds.renderX` resolves through the parent chain on every read —
+  so the skill icon follows the centering shift on its own. (1.22 drew it at
+  a screen-centered constant and the transpiler rewrote its X argument;
+  doing that on 1.23 would shift it twice.) The transpiler keeps centering
+  off unless the skill render still reads `skillSlotBounds`, and centering
+  also stays off if the hook is unavailable. Preserve foreign bounds
   writes and yield rather than repeatedly overriding another mod's layout.
   Vanilla recomposes the hotbar on every inventory change and rebuilds the
   composer's elements (fresh anchor bound objects, owned root offsets
@@ -296,9 +324,19 @@ broadcast. See `OpenHandClientController.ApplyJoinReplay`.
 
 ## Compatibility policy
 
-- Supported game versions: the whole 1.22.x line (dependency floor `1.22.0` in
-  `modinfo.json`). The Vintage Story API is stable across 1.22.x revisions.
-- Building the game itself requires the .NET 10 SDK (game requirement since 1.22).
+- Supported game versions: the 1.23.x line, starting with 1.23.0-pre.2
+  (dependency `1.23.0-pre.2` in `modinfo.json`). The core `game` mod reports
+  the full pre-release version, and `ModLoader.SatisfiesVersion` compares
+  SemVer, so a `1.23.0` floor REJECTS every 1.23.0 pre-release ("game@1.23.0
+  - Version mismatch (has 1.23.0-pre.2)" — the first 1.23 smoke test hit
+  exactly this); the pre-release floor also admits 1.23.0 stable and later.
+  The mod manager additionally warns about a game dependency whose
+  major.minor differs from the running game. 1.22.x is
+  served by the 1.1.x releases. Slot semantics changed between the two
+  lines (see the 1.23 hotbar slot numbering invariant), so one build cannot
+  serve both.
+- Building requires the .NET 10 SDK (the game targets `net10.0` since 1.22;
+  unchanged in 1.23).
 - Known conflict: Forever Empty (both mods modify selected-hand behavior; Open Hand
   warns on startup). Mods that cache or alter `ActiveHotbarSlot` may also conflict.
 - The empty-offhand toggle (hotkey `openhand.offhand`, Shift+tilde by default)
@@ -422,7 +460,7 @@ broadcast. See `OpenHandClientController.ApplyJoinReplay`.
   mod folder without Harmony or full BCL references, which breaks the mod.
 - Zip timestamps are fixed for deterministic output.
 - `networkVersion` in modinfo.json is the **game's network protocol version** in
-game-version format (e.g. `1.22.0`), not the mod's own protocol counter. The Mod DB
+game-version format (e.g. `1.23.0`), not the mod's own protocol counter. The Mod DB
 rejects other formats ("The NetworkVersion of this mod ... is malformed").
 
 ## Branching & releases
@@ -431,6 +469,13 @@ rejects other formats ("The NetworkVersion of this mod ... is malformed").
   via pull request from `develop`, gated on the `state-tests` check. No force
   pushes or deletions on either branch.
 - `develop` is the main working branch.
+- `1.23` carries the Vintage Story 1.23.x line (Open Hand 1.2.x) while 1.23 is
+  in pre-release; `main`/`develop` keep serving 1.22.x (1.1.x). 1.23 work
+  lands on `1.23` via pull request; 1.22 fixes that also apply to 1.23 are
+  merged from `develop` into `1.23`. Tag 1.2.x releases from `1.23` and
+  publish them as GitHub pre-releases and as a separate Mod DB file (game
+  version 1.23.x) next to the 1.22 download. Once 1.23.0 is stable, merge
+  `1.23` into `develop` (then `main`) and retire the branch.
 - To release: bump `version` in **both** `src/OpenHand/modinfo.json` and
   `src/OpenHand/OpenHand.csproj`, merge `develop` into `main`, tag `v<version>`,
   build locally with `scripts/package.py`, and attach the zip to the GitHub release.
@@ -454,7 +499,7 @@ releases), both summarizing only that release's changes.
   CarryOn versions where relevant); then `##` sections grouped by theme
   (`## CarryOn compatibility`, `## Fixes`, `## UX`), most significant first;
   a closing `## Notes` section with support requirements (Vintage Story
-  1.22.x on client and server) and the `/openhand status` diagnostics
+  1.23.x on client and server) and the `/openhand status` diagnostics
   pointer. Bullets may name the version a change shipped in when a section
   covers several releases.
 - **Mod DB changelog** — paste-ready HTML for the page's changelog section
