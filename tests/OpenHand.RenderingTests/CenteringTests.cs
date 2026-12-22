@@ -110,35 +110,39 @@ internal static class CenteringTests
         MethodInfo target = hotbar.GetMethod("OnRenderGUI")!;
         List<CodeInstruction> original = PatchProcessor.GetOriginalInstructions(target);
         MethodInfo prepare = AccessTools.Method(typeof(HudHotbarPatch), "PrepareHud");
-        MethodInfo render = AccessTools.Method(typeof(HudHotbarPatch), "RenderSkill");
+        MethodInfo skillRender = typeof(ISkillItemRenderer).GetMethod("Render")!;
         var labelsBefore = original.Select(c => c.labels.ToArray()).ToArray();
-        List<CodeInstruction> rewritten = HotbarCenteringTranspiler.Rewrite(original, prepare, render, out bool supported);
-        Require(supported, "installed 1.22.7 centering pattern must match");
-        Require(rewritten.Count == original.Count + 3, "only three instructions added");
+        List<CodeInstruction> rewritten = HotbarCenteringTranspiler.Rewrite(original, prepare, out bool supported);
+        Require(supported, "installed 1.23 centering pattern must match");
+        Require(rewritten.Count == original.Count + 2, "only two instructions added");
         Require(rewritten.Count(c => Equals(c.operand, prepare)) == 1, "one post-rebuild prepare call");
-        Require(rewritten.Count(c => Equals(c.operand, render)) == 1, "one skill-render wrapper");
+        Require(rewritten.Count(c => Equals(c.operand, skillRender)) == 1, "skill render left to vanilla");
         for (int i = 0; i < original.Count; i++)
             Require(original[i].labels.SequenceEqual(labelsBefore[i]), "original labels not mutated");
         int prep = rewritten.FindIndex(c => Equals(c.operand, prepare));
         Require(rewritten[prep - 1].opcode == OpCodes.Ldarg_0 &&
                 rewritten[prep - 1].labels.Count > 0, "rebuild branch enters prepare hook");
         Require(rewritten[prep + 1].labels.Count == 0, "branch cannot bypass preparation");
-        int wrap = rewritten.FindIndex(c => Equals(c.operand, render));
-        Require(rewritten[wrap - 1].opcode == OpCodes.Ldarg_0 &&
-                rewritten[wrap].opcode == OpCodes.Call, "skill wrapper receives instance");
+        Require(ReferenceEquals(rewritten, HotbarCenteringTranspiler.Rewrite(rewritten, prepare, out supported)) && supported,
+            "already-hooked method is left alone and stays supported");
 
-        List<CodeInstruction> missingSkill = original.Where(c =>
-            !Equals(c.operand, typeof(ISkillItemRenderer).GetMethod("Render"))).ToList();
+        List<CodeInstruction> missingSkill = original.Where(c => !Equals(c.operand, skillRender)).ToList();
         Require(ReferenceEquals(missingSkill, HotbarCenteringTranspiler.Rewrite(
-            missingSkill, prepare, render, out supported)) && !supported, "missing skill call leaves all IL untouched");
+            missingSkill, prepare, out supported)) && !supported, "missing skill call leaves all IL untouched");
         List<CodeInstruction> changedRebuild = original.Select(c => new CodeInstruction(c)).ToList();
         changedRebuild[1].opcode = OpCodes.Nop;
         Require(ReferenceEquals(changedRebuild, HotbarCenteringTranspiler.Rewrite(
-            changedRebuild, prepare, render, out supported)) && !supported, "changed rebuild leaves all IL untouched");
+            changedRebuild, prepare, out supported)) && !supported, "changed rebuild leaves all IL untouched");
         List<CodeInstruction> duplicateSkill = new(original);
-        duplicateSkill.Add(original.Single(c => Equals(c.operand, typeof(ISkillItemRenderer).GetMethod("Render"))));
+        duplicateSkill.Add(original.Single(c => Equals(c.operand, skillRender)));
         Require(ReferenceEquals(duplicateSkill, HotbarCenteringTranspiler.Rewrite(
-            duplicateSkill, prepare, render, out supported)) && !supported, "ambiguous skill calls disable centering");
+            duplicateSkill, prepare, out supported)) && !supported, "ambiguous skill calls disable centering");
+        // A skill render that stops reading the hotbar-parented skillSlotBounds
+        // (e.g. 1.22's fixed screen coordinates) would not follow the shift.
+        List<CodeInstruction> screenFixedSkill = original.Select(c =>
+            c.operand is FieldInfo { Name: "skillSlotBounds" } ? new CodeInstruction(OpCodes.Ldnull) : new CodeInstruction(c)).ToList();
+        Require(ReferenceEquals(screenFixedSkill, HotbarCenteringTranspiler.Rewrite(
+            screenFixedSkill, prepare, out supported)) && !supported, "skill render off the hotbar bounds disables centering");
 
         // Compile the complete real patch, not just the matching algorithm.
         Harmony harmony = new("openhand.tests.centering");

@@ -10,16 +10,22 @@ namespace OpenHand.Patches;
 // way ActiveHandPatch substitutes the main hand: postfix-only, item stacks
 // untouched, and the substituted slot is a real member of a mod-owned
 // inventory (the slot-contract invariant). Two read paths reach the offhand
-// (decompiled VS 1.22.7), and both must be substituted or the "empty" lie
-// leaks into whichever system takes the other path:
+// (decompiled VS 1.22.7, re-verified 1.23.0-pre.2), and both must be
+// substituted or the "empty" lie leaks into whichever system takes the other
+// path:
 // - Vintagestory.Common.PlayerInventoryManager.OffhandHotbarSlot — the base
-//   getter returns Inventories["hotbar-<uid>"][11]; neither
+//   getter returns GetHotbarInventory()?[11]; neither
 //   ClientPlayerInventoryManager nor ServerPlayerInventoryManager overrides
-//   it, so patching the base getter covers both sides.
+//   it, so patching the base getter covers both sides. Since 1.23 vanilla
+//   can also reach the offhand as ActiveHotbarSlotNumber -2 (hotbar indexer
+//   maps -2 to 11), but no engine path in VintagestoryLib/API selects -2.
 // - Vintagestory.API.Common.EntityPlayer.LeftHandItemSlot — an override of
-//   EntityAgent's virtual get/set that re-fetches GetHotbarInventory()[11] on
-//   every call, so the override itself (never the base property) is the patch
-//   target: virtual dispatch on player entities lands there.
+//   EntityAgent's virtual get/set, so the override itself (never the base
+//   property) is the patch target: virtual dispatch on player entities lands
+//   there. 1.22 re-fetched GetHotbarInventory()[11] directly; 1.23 routes
+//   through InventoryManager.OffhandHotbarSlot (already substituted by the
+//   patch above — both postfixes return the same per-player dummy, so the
+//   double substitution is idempotent). Keep both: mods call either path.
 // Both patches are registered on client and server and stay inert while the
 // toggle is off: the postfix reads per-player runtime state and passes the
 // real slot through untouched otherwise. A third patch below
@@ -65,7 +71,7 @@ internal static class OffhandEntityPatch
 }
 
 // The vanilla "flip hand slots" hotkey (fliphandslots → HudHotbar
-// .KeyFlipHandSlots, decompiled 1.22.7) flips the active hotbar slot with
+// .KeyFlipHandSlots, decompiled 1.22.7, unchanged in 1.23.0-pre.2) flips the active hotbar slot with
 // EntityPlayer.LeftHandItemSlot. While the empty-offhand substitution is
 // active that pair is a real slot and the mod-owned dummy, and vanilla's
 // flip WRITES the active item into the dummy: the per-tick sweep then

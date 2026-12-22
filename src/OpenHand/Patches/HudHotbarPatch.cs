@@ -125,7 +125,6 @@ internal static class HudHotbarPatch
             List<CodeInstruction> rewritten = HotbarCenteringTranspiler.Rewrite(
                 original,
                 AccessTools.Method(typeof(HudHotbarPatch), nameof(PrepareHud)),
-                AccessTools.Method(typeof(HudHotbarPatch), nameof(RenderSkill)),
                 out centeringHooksAvailable);
             if (!centeringHooksAvailable)
                 OpenHandModSystem.ClientApi?.Logger.Warning(
@@ -139,15 +138,6 @@ internal static class HudHotbarPatch
                 "Open Hand skipped centering hooks; keeping uncentered rendering: {0}", exception.Message);
             return original;
         }
-    }
-
-    private static void RenderSkill(ISkillItemRenderer renderer, float dt, float x, float y, float z, object instance)
-    {
-        // Keep the item's own renderer and all its parameters except X.
-        int shift = instance is GuiDialog dialog &&
-                    ReferenceEquals(dialog.Composers["hotbar"], extendedComposer)
-            ? CenteringOffsetX : 0;
-        renderer.Render(dt, x + shift, y, z);
     }
 
     internal static string DescribeIconPlacement()
@@ -1112,7 +1102,19 @@ internal static class HudHotbarPatch
 
             if (HotbarGridField?.GetValue(dialog) is GuiElementItemSlotGridBase grid)
             {
-                grid.HighlightSlot(slot);
+                // Mirrors 1.23.0-pre.2 HudHotbar.OnActiveSlotChanged: only
+                // slots 0-9 live in the hotbar grid. The skill slot (-1) draws
+                // its own highlight in OnRenderGUI and backpack slots (10-13)
+                // highlight the backpack grid, so neither may leave a stale
+                // hotbar-grid highlight behind.
+                if (slot is >= 0 and < OpenHandSelectionState.PhysicalHotbarSlots)
+                {
+                    grid.HighlightSlot(slot);
+                }
+                else
+                {
+                    grid.RemoveSlotHighlight();
+                }
             }
 
             break;

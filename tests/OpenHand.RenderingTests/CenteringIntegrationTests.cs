@@ -85,12 +85,17 @@ internal static class CenteringIntegrationTests
         {
             double gearX = gear.absX;
             double slotX = slot.absX;
+            ElementBounds skillBounds = slot.RightCopy(GuiElementItemSlotGridBase.unscaledSlotPadding);
+            skillBounds.CalcWorldBounds();
+            double skillX = skillBounds.renderX;
             Update();
             Check(HudHotbarPatch.CenteringOffsetX == 27, "compatible layout centers");
             Check(slot.absX == slotX + 27 && gear.absX == gearX, "slot and gear hitboxes");
-            RecordingSkill skill = new();
-            AccessTools.Method(typeof(HudHotbarPatch), "RenderSkill").Invoke(null, [skill, 0.5f, 599f, 1000f, 200f, dialog]);
-            Check(skill.Last == (0.5f, 626f, 1000f, 200f), "skill renderer only shifts X");
+            // 1.23 renders the skill icon at a RightCopy sibling of a hotbar
+            // cell (HudHotbar.skillSlotBounds), computed once at compose; its
+            // renderX must still follow the centering shift through the
+            // parent chain, with no help from Open Hand.
+            Check(skillBounds.renderX == skillX + 27, "skill bounds follow the shift");
             for (int i = 0; i < 5; i++) Update();
             Check(HudHotbarPatch.CenteringOffsetX == 27, "stable repeated frame");
 
@@ -203,9 +208,8 @@ internal static class CenteringIntegrationTests
         AccessTools.Field(typeof(CarryOnHudPatch), "lastGeometryValid").SetValue(null, value);
     private static bool CarryOnGeometryValid() =>
         (bool)AccessTools.Field(typeof(CarryOnHudPatch), "lastGeometryValid").GetValue(null)!;
-    private static GuiComposer Composer(ICoreClientAPI api, ElementBounds root) =>
-        (GuiComposer)Activator.CreateInstance(typeof(GuiComposer), BindingFlags.Instance | BindingFlags.NonPublic,
-            null, [api, root, "centering-test"], null)!;
+    // The constructor is public since 1.23 (internal in 1.22).
+    private static GuiComposer Composer(ICoreClientAPI api, ElementBounds root) => new(api, root, "centering-test");
 
     private static HudHotbar Dialog(GuiComposer composer)
     {
@@ -214,12 +218,6 @@ internal static class CenteringIntegrationTests
         dialog.Composers["hotbar"] = composer;
         AccessTools.Field(typeof(GuiDialog), "opened").SetValue(dialog, true);
         return dialog;
-    }
-
-    private sealed class RecordingSkill : ISkillItemRenderer
-    {
-        internal (float, float, float, float) Last;
-        public void Render(float deltaTime, float posX, float posY, float posZ) => Last = (deltaTime, posX, posY, posZ);
     }
 
     private sealed class TestWindow : ElementBounds
