@@ -177,7 +177,9 @@ These are load-bearing design decisions. Do not weaken them without discussion.
   re-verified against 1.23.0-pre.2.** Every 1.22.7 decompile claim in this file
   was re-checked by diffing the decompiled 1.22.7 and 1.23.0-pre.2
   assemblies; unless a bullet says otherwise, the cited code is unchanged in
-  1.23.0-pre.2. Changes to patch targets or game-version assumptions must
+  1.23.0-pre.2. The pre.2 -> pre.4 diff changes none of the cited code (pre.4
+  does change `HudHotbar`, but only its tool-mode icon and notification).
+  Changes to patch targets or game-version assumptions must
   include decompile evidence in the PR.
 - **1.23 hotbar slot numbering.** Since 1.23, `ActiveHotbarSlotNumber` -1 is
   the skill slot and -2 the offhand (`PlayerInventoryManager.GetHotbarSlotIndex`

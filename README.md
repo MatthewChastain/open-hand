@@ -8,7 +8,7 @@ The client adds a wheel entry and hotkey, an optional HUD indicator that blends 
 
 ## Supported versions
 
-Built and tested against Vintage Story **1.23.0-pre.2**, and the packaged mod declares the 1.23 line as a dependency (minimum 1.23.0-pre.2, which also admits 1.23.0 stable). The Harmony patches target internal APIs verified against the decompiled 1.23.0-pre.2 assemblies. 1.23 is still in pre-release, so later 1.23 builds may need re-verification — each release's notes state the supported game version. For Vintage Story 1.22.x, use the Open Hand 1.1.x releases: 1.23 changed the hotbar slot numbering the mod depends on, so one build cannot serve both lines.
+Built and tested against Vintage Story **1.23.0-pre.4**, and the packaged mod declares the 1.23 line as a dependency (minimum 1.23.0-pre.2, which also admits 1.23.0 stable). The Harmony patches target internal APIs verified against the decompiled 1.23.0-pre.4 assemblies. 1.23 is still in pre-release, so later 1.23 builds may need re-verification — each release's notes state the supported game version. For Vintage Story 1.22.x, use the Open Hand 1.1.x releases: 1.23 changed the hotbar slot numbering the mod depends on, so one build cannot serve both lines.
 
 ## Controls
 

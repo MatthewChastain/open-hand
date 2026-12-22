@@ -34,7 +34,7 @@ Changes that alter player-facing behavior should be validated in-game (single-pl
 
 ### Version compatibility
 
-Open Hand targets the Vintage Story 1.23 API (minimum 1.23.0-pre.2); the Harmony patches are verified against decompiled 1.23.0-pre.2 assemblies. The 1.1.x releases serve 1.22.x. Changes that alter patch targets or game-version assumptions should include the decompile evidence that supports them.
+Open Hand targets the Vintage Story 1.23 API (minimum 1.23.0-pre.2); the Harmony patches are verified against decompiled 1.23.0-pre.4 assemblies. The 1.1.x releases serve 1.22.x. Changes that alter patch targets or game-version assumptions should include the decompile evidence that supports them.
 
 ## Reporting a bug with multiplayer
 
