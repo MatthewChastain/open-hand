@@ -284,10 +284,14 @@ internal sealed class OpenHandClientController : IDisposable
             return;
         }
 
-        // The same guard HudDropItem applies: never steal clicks that belong
-        // to an open dialog's interactive area.
+        // Never steal clicks that belong to an open dialog's interactive area.
         foreach (GuiDialog openedDialog in capi.Gui.OpenedGuis)
         {
+            if (!CanOwnIndicatorClick(openedDialog))
+            {
+                continue;
+            }
+
             foreach (GuiComposer composer in openedDialog.Composers.Values)
             {
                 if (composer.Bounds.PointInside(args.X, args.Y))
@@ -302,6 +306,15 @@ internal sealed class OpenHandClientController : IDisposable
         {
             SelectOpenHand(player);
         }
+    }
+
+    // HUD overlays are always open and some always cover the indicator cell:
+    // HudMouseTools' composers fill the whole window, and HudStatbar's box
+    // reaches down over the hotbar. Counting them made every indicator click a
+    // no-op (decompiled and play-tested on 1.22.8 and 1.23.0-pre.4).
+    internal static bool CanOwnIndicatorClick(GuiDialog dialog)
+    {
+        return dialog.DialogType != EnumDialogType.HUD && dialog.IsOpened();
     }
 
     // Vanilla's hotbarslot1-10 handlers return true and the hotkey dispatcher
