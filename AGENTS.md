@@ -258,7 +258,11 @@ broadcast. See `OpenHandClientController.ApplyJoinReplay`.
   guard order: skip when already handled, indicator hidden, mouse grabbed,
   capture-inputs dialogs open, outside the rect from
   `HudHotbarPatch.TryGetIndicatorRect`, or inside an open dialog's composer
-  bounds. With an empty cursor it toggles Open Hand like the hotkey.
+  bounds. That last guard must ignore `EnumDialogType.HUD` overlays:
+  `HudMouseTools`' composers fill the whole window and `HudStatbar`'s box
+  overlaps the hotbar, so counting them silently disabled every indicator
+  click through 1.1.2 (found by play-testing on 1.22.8 and 1.23.0-pre.4).
+  With an empty cursor it toggles Open Hand like the hotkey.
 - **Keybind capture, persistence, and mouse dispatch follow vanilla's own
   paths** (all verified against decompiled 1.22.7; see
   `OpenHandSettingsDialog` + `OpenHand.Client.OpenHandHotkeyBinding`).
